@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MenuItem;
+
 class MenuController extends Controller
 {
     /* TODO: complete getMenuItems so that it returns a nested menu structure from the database
@@ -90,6 +92,27 @@ class MenuController extends Controller
 
     public function getMenuItems()
     {
-        throw new \Exception('Implement task#3');
+        $menuItems = MenuItem::all()->toArray();
+        
+        $menuItemsById = [];
+        foreach ($menuItems as &$item) {
+            $item['children'] = [];
+            $menuItemsById[$item['id']] = &$item;
+        }
+        unset($item);
+        
+        $tree = [];
+        foreach ($menuItems as &$item) {
+            if ($item['parent_id'] === null) {
+                $tree[] = &$item;
+            } else {
+                if (isset($menuItemsById[$item['parent_id']])) {
+                    $menuItemsById[$item['parent_id']]['children'][] = &$item;
+                }
+            }
+        }
+        unset($item);
+        
+        return $tree;
     }
 }
