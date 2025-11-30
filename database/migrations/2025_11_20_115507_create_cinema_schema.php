@@ -34,19 +34,79 @@ return new class extends Migration
     * As a cinema owner I don't want to configure the seating for every show
     */
 
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        // Implement task#4
+        \Illuminate\Support\Facades\Schema::create('movies', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->integer('duration');
+            $table->timestamps();
+        });
+
+        \Illuminate\Support\Facades\Schema::create('showrooms', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->integer('capacity');
+            $table->timestamps();
+        });
+
+        \Illuminate\Support\Facades\Schema::create('seat_types', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->decimal('premium_percentage', 5, 2)->default(0);
+            $table->timestamps();
+        });
+
+        \Illuminate\Support\Facades\Schema::create('seats', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('showroom_id');
+            $table->unsignedBigInteger('seat_type_id');
+            $table->string('row_number');
+            $table->integer('seat_number');
+            $table->timestamps();
+
+            $table->foreign('showroom_id')->references('id')->on('showrooms')->onDelete('cascade');
+            $table->foreign('seat_type_id')->references('id')->on('seat_types')->onDelete('cascade');
+            $table->unique(['showroom_id', 'row_number', 'seat_number']);
+        });
+
+        \Illuminate\Support\Facades\Schema::create('shows', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('movie_id');
+            $table->unsignedBigInteger('showroom_id');
+            $table->dateTime('start_time');
+            $table->dateTime('end_time');
+            $table->decimal('base_price', 10, 2);
+            $table->timestamps();
+
+            $table->foreign('movie_id')->references('id')->on('movies')->onDelete('cascade');
+            $table->foreign('showroom_id')->references('id')->on('showrooms')->onDelete('cascade');
+        });
+
+        \Illuminate\Support\Facades\Schema::create('bookings', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('show_id');
+            $table->unsignedBigInteger('seat_id');
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->string('status')->default('confirmed');
+            $table->timestamps();
+
+            $table->foreign('show_id')->references('id')->on('shows')->onDelete('cascade');
+            $table->foreign('seat_id')->references('id')->on('seats')->onDelete('cascade');
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');
+            $table->unique(['show_id', 'seat_id']);
+        });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        //
+        \Illuminate\Support\Facades\Schema::dropIfExists('bookings');
+        \Illuminate\Support\Facades\Schema::dropIfExists('shows');
+        \Illuminate\Support\Facades\Schema::dropIfExists('seats');
+        \Illuminate\Support\Facades\Schema::dropIfExists('seat_types');
+        \Illuminate\Support\Facades\Schema::dropIfExists('showrooms');
+        \Illuminate\Support\Facades\Schema::dropIfExists('movies');
     }
 };
